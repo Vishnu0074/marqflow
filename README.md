@@ -2,43 +2,34 @@
 
 A lightweight Flutter text marquee for automatically scrolling overflowing text.
 
-Marqflow makes it easy to handle long text in Flutter applications, especially when working with localization and multiple languages. It automatically detects text overflow and scrolls only when needed.
+Marqflow detects overflow from the rendered layout and scrolls only when needed. It supports localized strings, composed widgets, configurable motion, finite or infinite looping, and imperative playback controls.
 
 [![Pub](https://img.shields.io/pub/v/marqflow.svg)](https://pub.dev/packages/marqflow)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## Features
 
-- Automatically detects overflowing text.
-- Scrolls only when text exceeds the available width.
+- Automatically detects overflowing content.
+- Scrolls only when content exceeds the available width.
+- Works with text and composed widgets.
 - Designed for localized and multilingual text.
-- Supports different writing systems and scripts.
-- Configurable scrolling speed and direction.
-- Configurable start delay and pause duration.
-- Loop and repeat controls.
+- Configurable scrolling speed, direction, delay, and pause.
+- Finite and infinite loop counts.
 - Optional locale-based language filtering.
-- Controller support for start, pause, resume and stop.
+- Controller support for start, pause, resume, and stop.
 - Optional pause-on-hover support for desktop and web.
 - No third-party runtime dependencies.
 
 ## Installation
 
-Add Marqflow to your `pubspec.yaml`:
-
 ```yaml
 dependencies:
-  marqflow: ^0.1.2
+  marqflow: ^0.1.3
 ```
 
-Run:
-
-```bash
-flutter pub get
-```
+Then run `flutter pub get`.
 
 ## Basic Usage
-
-Wrap your Text widget with Marqflow:
 
 ```dart
 import 'package:flutter/material.dart';
@@ -56,54 +47,43 @@ SizedBox(
 )
 ```
 
-Marqflow automatically detects whether the text exceeds the available width.
+Marqflow automatically detects whether the child exceeds its viewport. Short content remains stationary; overflowing content scrolls. Give the widget a bounded width using `SizedBox`, `Expanded`, or another suitable constraint.
 
-- Short text remains stationary.
-- Long text scrolls automatically.
-- No manual character counting is required.
+## Looping and Count
 
-Provide a bounded width using `SizedBox`, `Expanded`, `ConstrainedBox`, or another suitable constraint.
-
-## Localization and Multilingual Support
-
-One of the most useful applications of Marqflow is handling localized text.
-
-When developing multilingual applications, the same message can have significantly different lengths depending on the selected language.
-
-For example, a translated label that fits comfortably in English may overflow in Malayalam, German, Tamil, or other languages.
-
-Instead of manually checking translated string lengths or creating language-specific layouts, wrap your localized Text widget with Marqflow.
-
-### Example with Flutter localization
+Use `loop` to decide whether the marquee should start another pass after reaching its end. Use `count` to limit the number of complete passes:
 
 ```dart
-SizedBox(
-  width: 200,
-  child: Marqflow(
-    child: Text(
-      AppLocalizations.of(context)!.accountSettings,
-      maxLines: 1,
-      softWrap: false,
-    ),
+// Loop forever (count: 0 means infinite).
+Marqflow(
+  config: const MarqflowConfig(
+    loop: true,
+    count: 0,
   ),
+  child: const Text('This marquee repeats indefinitely'),
+)
+
+// Run exactly three complete passes, then remain at the end.
+Marqflow(
+  config: const MarqflowConfig(
+    loop: true,
+    count: 3,
+  ),
+  child: const Text('This marquee runs three times'),
+)
+
+// Run once and do not restart.
+Marqflow(
+  config: const MarqflowConfig(loop: false),
+  child: const Text('This marquee runs once'),
 )
 ```
 
-This works with Flutter's generated localization classes, `gen-l10n`, `intl`, and other localization implementations that provide translated strings.
+A positive `count` is the total number of complete end-to-end passes, including the first pass. A count of `1` therefore runs once. `count: 0` means there is no pass limit. When `loop: false`, the marquee runs once regardless of `count`.
 
-### Why use Marqflow for localization?
-
-- Automatically adapts to the rendered width of translated text.
-- No language-specific character limits.
-- No need for separate scrolling configurations per language.
-- No manual text-length calculations.
-- Reusable across different localized screens.
-
-Marqflow responds to the actual layout size of the text rather than relying on character counts. This is particularly useful because characters and glyphs have different widths across writing systems.
+The existing `repeat` property remains available for backwards compatibility. Setting `repeat: false` also prevents another pass; new code should prefer `loop` and `count`.
 
 ## Configuration
-
-Customize scrolling behavior with `MarqflowConfig`.
 
 ```dart
 Marqflow(
@@ -113,7 +93,7 @@ Marqflow(
     startDelay: Duration(milliseconds: 700),
     pauseAfterRound: Duration(milliseconds: 900),
     loop: true,
-    repeat: true,
+    count: 0,
     autoStart: true,
     curve: Curves.linear,
   ),
@@ -125,45 +105,36 @@ Marqflow(
 )
 ```
 
-### Configuration options
-
 | Property | Default | Description |
-|---|---|---|
+|---|---:|---|
 | velocity | 10 | Scrolling speed in logical pixels per second |
 | direction | left | Scrolling direction |
-| startDelay | 700 ms | Initial animation delay |
-| pauseAfterRound | 900 ms | Pause after reaching an edge |
-| loop | true | Return to the starting position |
-| repeat | true | Continue repeating rounds |
-| autoStart | true | Start automatically |
+| startDelay | 700 ms | Delay before the first pass |
+| pauseAfterRound | 900 ms | Pause between passes |
+| loop | true | Whether to restart after a pass |
+| count | 0 | Total number of passes; 0 means infinite |
+| repeat | true | Legacy compatibility switch; false prevents another pass |
+| autoStart | true | Start automatically after layout |
 | curve | Curves.linear | Animation curve |
 | textWidthInCharacters | null | Optional approximate viewport width |
 | gap | 32 | Reserved spacing for repeated content |
 
-The default scrolling speed is 10 logical pixels per second. You can customize it using `velocity`.
+## Localization and Language Filtering
 
-## Language Filtering
+Marqflow measures rendered content instead of counting characters, which is useful when translations have different visual widths.
 
-By default, Marqflow runs for every application locale.
-
-You can optionally configure language filtering.
-
-### Non-English languages only
+By default, the marquee runs for every application locale. To enable it only for non-English locales:
 
 ```dart
 Marqflow(
   language: const MarqflowLanguage(
     mode: MarqflowLanguageMode.nonEnglishOnly,
   ),
-  child: const Text(
-    'Localized text',
-    maxLines: 1,
-    softWrap: false,
-  ),
+  child: const Text('Localized text', maxLines: 1, softWrap: false),
 )
 ```
 
-### Allow specific languages
+To allow specific languages:
 
 ```dart
 Marqflow(
@@ -171,47 +142,31 @@ Marqflow(
     mode: MarqflowLanguageMode.custom,
     allowedLanguageCodes: ['ml', 'ta', 'hi'],
   ),
-  child: const Text(
-    'നിങ്ങളുടെ അക്കൗണ്ട് ക്രമീകരണങ്ങൾ',
-    maxLines: 1,
-    softWrap: false,
-  ),
+  child: const Text('നിങ്ങളുടെ അക്കൗണ്ട് ക്രമീകരണങ്ങൾ'),
 )
 ```
 
 Language filtering uses the application's current locale. It does not automatically identify the language of the displayed text.
 
-You do not need language filtering to use localized text. It is an optional behavior control.
-
 ## Controller
 
-Control marquee playback programmatically using `MarqflowController`.
+Control playback programmatically:
 
 ```dart
 final controller = MarqflowController();
 
 Marqflow(
   controller: controller,
-  child: const Text(
-    'A long scrolling title',
-    maxLines: 1,
-    softWrap: false,
-  ),
-)
-```
+  child: const Text('A long scrolling title', maxLines: 1),
+);
 
-Available controls:
-
-```dart
+// Playback controls:
 controller.start();
 controller.pause();
 controller.resume();
 controller.stop();
-```
 
-Dispose the controller when it is no longer needed:
-
-```dart
+// Dispose with the owning State:
 controller.dispose();
 ```
 
@@ -219,34 +174,24 @@ A controller should be attached to only one mounted Marqflow widget at a time.
 
 ## Pause on Hover
 
-Useful for desktop and web applications.
-
 ```dart
 Marqflow(
   pauseOnPointerHover: true,
-  child: const Text(
-    'Hover over this text to pause',
-    maxLines: 1,
-    softWrap: false,
-  ),
+  child: const Text('Hover over this text to pause'),
 )
 ```
 
-## Accessibility and Recommendations
+## Recommendations
 
-- Use Marqflow for text that may exceed its available width.
-- Prefer `maxLines: 1` and `softWrap: false`.
+- Prefer `maxLines: 1` and `softWrap: false` for text marquees.
 - Provide a bounded viewport width.
 - Avoid excessively high scrolling speeds.
 - Ensure important information remains accessible without relying exclusively on animation.
 
 ## Contributing
 
-Issues and pull requests are welcome:
-
-https://github.com/Vishnu0074/marqflow
+Issues and pull requests are welcome: https://github.com/Vishnu0074/marqflow
 
 ## License
 
-Marqflow is released under the MIT License.
-See [LICENSE](LICENSE).
+Marqflow is released under the MIT License. See [LICENSE](LICENSE).
