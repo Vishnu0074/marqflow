@@ -6,22 +6,21 @@ import 'marqflow_config.dart';
 import 'marqflow_controller.dart';
 import 'marqflow_language.dart';
 
-/// A lightweight text marquee that scrolls overflowing text horizontally.
+/// A lightweight marquee that scrolls overflowing content horizontally.
 ///
-/// Marqflow is designed primarily for [Text] content, including localized
-/// strings whose rendered width can vary between languages. It measures the
-/// laid-out child and scrolls only when it is wider than the available
-/// viewport. Give Marqflow a bounded width, for example with a [SizedBox] or
-/// [Expanded]. The [child] parameter remains a [Widget] for API compatibility.
+/// Give Marqflow a bounded width, for example with a [SizedBox] or [Expanded].
+/// The [child] parameter remains a [Widget], so text and composed widgets are
+/// supported.
 ///
-/// Its default animation values preserve the original CharacterBasedMarquee
-/// behavior: 10 px/s default speed, 700 ms start delay, 900 ms pause, linear motion, and
-/// looping/repeating enabled.
+/// Set [MarqflowConfig.loop] to enable repeated scrolling. [MarqflowConfig.count]
+/// controls the number of complete passes: zero repeats indefinitely, while a
+/// positive value stops after that many passes.
 ///
 /// Example:
 /// ```dart
 /// Marqflow(
-///   child: const Text('A title that may not fit'),
+///   config: const MarqflowConfig(loop: true, count: 0),
+///   child: const Text('A title that may not fit', maxLines: 1),
 /// )
 /// ```
 class Marqflow extends StatefulWidget {
@@ -37,11 +36,7 @@ class Marqflow extends StatefulWidget {
     this.pauseOnPointerHover = false,
   });
 
-  /// Text content to display and scroll.
-  ///
-  /// A [Text] widget with [Text.maxLines] set to 1 and [Text.softWrap] set to
-  /// false is recommended for typical marquee use. The parameter remains a
-  /// [Widget] to preserve compatibility with existing package users.
+  /// Content to display and scroll.
   final Widget child;
 
   /// Animation behavior.
@@ -54,8 +49,6 @@ class Marqflow extends StatefulWidget {
   final MarqflowController? controller;
 
   /// Alignment of content when it does not overflow.
-  ///
-  /// Defaults to [Alignment.center], matching the original widget.
   final AlignmentGeometry alignment;
 
   /// Change this value to explicitly restart animation after child data changes.
@@ -73,6 +66,7 @@ class _MarqflowState extends State<Marqflow> {
   Timer? _delayTimer;
   Timer? _pauseTimer;
   int _session = 0;
+  int _completedRounds = 0;
   bool _disposed = false;
   bool _paused = false;
   bool _stopped = false;
@@ -108,6 +102,7 @@ class _MarqflowState extends State<Marqflow> {
         oldWidget.alignment != widget.alignment ||
         oldWidget.pauseOnPointerHover != widget.pauseOnPointerHover) {
       _stopped = false;
+      _completedRounds = 0;
       _autoStartPending = widget.config.autoStart;
       _scheduleAfterLayout();
     }
@@ -162,6 +157,7 @@ class _MarqflowState extends State<Marqflow> {
 
     if (!_hasOverflow || !_autoStartPending || _paused) return;
 
+    _completedRounds = 0;
     _autoStartPending = false;
     _scheduleStart();
   }
@@ -173,6 +169,12 @@ class _MarqflowState extends State<Marqflow> {
       if (!mounted || session != _session || _paused || _stopped) return;
       _runRound(session);
     });
+  }
+
+  bool get _canRunAnotherRound {
+    if (!widget.config.loop || !widget.config.repeat) return false;
+    final count = widget.config.count;
+    return count == 0 || _completedRounds < count;
   }
 
   Future<void> _runRound(int session) async {
@@ -217,8 +219,12 @@ class _MarqflowState extends State<Marqflow> {
       return;
     }
 
-    // Preserve the original behavior: pause, reset to the beginning, then
-    // decide whether another round should run.
+    _completedRounds++;
+
+    // A non-looping marquee, or a finite marquee that reached its count,
+    // remains at the edge instead of jumping back to the starting position.
+    if (!_canRunAnotherRound) return;
+
     _pauseTimer?.cancel();
     _pauseTimer = Timer(widget.config.pauseAfterRound, () {
       if (!mounted ||
@@ -233,8 +239,6 @@ class _MarqflowState extends State<Marqflow> {
           ? 0.0
           : _scrollController.position.maxScrollExtent;
       _scrollController.jumpTo(resetOffset);
-
-      if (!widget.config.loop || !widget.config.repeat) return;
       _runRound(session);
     });
   }
@@ -252,6 +256,7 @@ class _MarqflowState extends State<Marqflow> {
     if (!mounted || !_languageAllows) return;
     _stopped = false;
     _paused = false;
+    _completedRounds = 0;
     _autoStartPending = true;
     _scheduleAfterLayout();
   }
@@ -270,7 +275,9 @@ class _MarqflowState extends State<Marqflow> {
   void _resume() {
     if (!_paused) return;
     _paused = false;
-    if (_hasOverflow) _scheduleStart();
+    if (_hasOverflow && !_stopped) {
+      _scheduleStart();
+    }
   }
 
   void _stop() {
