@@ -1,3 +1,11 @@
+# 0.1.4
+
+* Add finite and infinite marquee pass counts through `MarqflowConfig.count`.
+* Define `count: 0` as infinite looping and positive values as the total number of complete passes.
+* Make `loop` control whether another pass is scheduled; preserve `repeat` as a backwards-compatible compatibility switch.
+* Reset the pass counter when the marquee is restarted or its configuration/content changes.
+* Expand README usage examples and configuration documentation.
+
 # 0.1.3
 
 * Reduce the default marquee velocity from 20 to 10 logical pixels per second.

@@ -54,6 +54,43 @@ class _MarqflowExamplePageState extends State<MarqflowExamplePage> {
               child: Text(
                 'A long title that automatically scrolls when it overflows',
                 maxLines: 1,
+                softWrap: false,
+              ),
+            ),
+          ),
+          const SizedBox(height: 32),
+          const Text('Infinite marquee (count: 0)'),
+          const SizedBox(height: 12),
+          const SizedBox(
+            width: 260,
+            child: Marqflow(
+              config: MarqflowConfig(
+                velocity: 35,
+                loop: true,
+                count: 0,
+              ),
+              child: Text(
+                'This marquee runs continuously until it is stopped',
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
+          ),
+          const SizedBox(height: 32),
+          const Text('Finite marquee (three passes)'),
+          const SizedBox(height: 12),
+          const SizedBox(
+            width: 260,
+            child: Marqflow(
+              config: MarqflowConfig(
+                velocity: 35,
+                loop: true,
+                count: 3,
+              ),
+              child: Text(
+                'This marquee runs exactly three complete passes',
+                maxLines: 1,
+                softWrap: false,
               ),
             ),
           ),
@@ -83,6 +120,7 @@ class _MarqflowExamplePageState extends State<MarqflowExamplePage> {
               child: const Text(
                 'Use the buttons below to control this scrolling title',
                 maxLines: 1,
+                softWrap: false,
               ),
             ),
           ),

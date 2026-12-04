@@ -14,7 +14,7 @@ enum MarqflowDirection {
 ///
 /// Defaults intentionally match the original CharacterBasedMarquee widget:
 /// 10 logical pixels per second, a 700 ms initial delay, a 900 ms pause after
-/// each round, looping enabled, repeating enabled, and a linear curve.
+/// each round, looping and repeating enabled, and a linear curve.
 @immutable
 class MarqflowConfig {
   /// Creates marquee configuration.
@@ -24,12 +24,14 @@ class MarqflowConfig {
     this.startDelay = const Duration(milliseconds: 700),
     this.pauseAfterRound = const Duration(milliseconds: 900),
     this.loop = true,
+    this.count = 0,
     this.repeat = true,
     this.autoStart = true,
     this.curve = Curves.linear,
     this.textWidthInCharacters,
     this.gap = 32,
   })  : assert(velocity > 0, 'velocity must be greater than zero'),
+        assert(count >= 0, 'count must not be negative'),
         assert(gap >= 0, 'gap must not be negative'),
         assert(
           textWidthInCharacters == null || textWidthInCharacters > 0,
@@ -45,17 +47,24 @@ class MarqflowConfig {
   /// Time to wait before the first animation starts. Defaults to 700 ms.
   final Duration startDelay;
 
-  /// Time to wait after reaching an edge before restarting. Defaults to 900 ms.
+  /// Time to wait after reaching an edge before another round. Defaults to 900 ms.
   final Duration pauseAfterRound;
 
-  /// Whether to return to the starting edge after each round.
+  /// Whether the marquee should restart after reaching the end of a pass.
   ///
-  /// Defaults to true, matching the original marquee behavior.
+  /// When false, the marquee runs once and stays at the end. Defaults to true.
   final bool loop;
 
-  /// Whether to continue starting rounds while [loop] is true.
+  /// Number of complete scrolling passes when [loop] is enabled.
   ///
-  /// Defaults to true, matching the original marquee behavior.
+  /// A value of 0 repeats indefinitely. Any positive value limits playback to
+  /// that many complete passes. Defaults to 0 (infinite).
+  final int count;
+
+  /// Legacy compatibility switch for repeated rounds.
+  ///
+  /// Set this to false to prevent another pass regardless of [loop] and
+  /// [count]. New code should use [loop] and [count]. Defaults to true.
   final bool repeat;
 
   /// Whether animation starts automatically after layout. Defaults to true.
@@ -70,7 +79,7 @@ class MarqflowConfig {
   /// actual child. Omit it to use the available parent width.
   final int? textWidthInCharacters;
 
-  /// Empty space between repeated copies when seamless repetition is added.
+  /// Reserved spacing for future repeated-content rendering.
   final double gap;
 
   @override
@@ -82,6 +91,7 @@ class MarqflowConfig {
           startDelay == other.startDelay &&
           pauseAfterRound == other.pauseAfterRound &&
           loop == other.loop &&
+          count == other.count &&
           repeat == other.repeat &&
           autoStart == other.autoStart &&
           curve == other.curve &&
@@ -95,6 +105,7 @@ class MarqflowConfig {
         startDelay,
         pauseAfterRound,
         loop,
+        count,
         repeat,
         autoStart,
         curve,
