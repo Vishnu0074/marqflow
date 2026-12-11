@@ -63,6 +63,7 @@ class Marqflow extends StatefulWidget {
 
 class _MarqflowState extends State<Marqflow> {
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _childKey = GlobalKey();
   Timer? _delayTimer;
   Timer? _pauseTimer;
   int _session = 0;
@@ -71,6 +72,7 @@ class _MarqflowState extends State<Marqflow> {
   bool _paused = false;
   bool _stopped = false;
   bool _hasOverflow = false;
+  bool _measureScheduled = false;
   late bool _autoStartPending = widget.config.autoStart;
 
   @override
@@ -123,7 +125,10 @@ class _MarqflowState extends State<Marqflow> {
   }
 
   void _scheduleAfterLayout() {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
       if (mounted) _measureAndSchedule();
     });
   }
@@ -146,7 +151,22 @@ class _MarqflowState extends State<Marqflow> {
     }
 
     final position = _scrollController.position;
-    _hasOverflow = position.maxScrollExtent > 0.5;
+    final viewportWidth = position.viewportDimension;
+    final childBox =
+        _childKey.currentContext?.findRenderObject() as RenderBox?;
+    final childWidth = (childBox != null && childBox.hasSize)
+        ? childBox.size.width
+        : position.maxScrollExtent + viewportWidth;
+    final hasOverflow = childWidth - viewportWidth > 0.5;
+
+    if (hasOverflow != _hasOverflow) {
+      setState(() {
+        _hasOverflow = hasOverflow;
+      });
+      _scheduleAfterLayout();
+      return;
+    }
+
     if (position.hasPixels) {
       position.jumpTo(
         widget.config.direction == MarqflowDirection.left
@@ -171,10 +191,23 @@ class _MarqflowState extends State<Marqflow> {
     });
   }
 
+  bool get _shouldLoop =>
+      widget.config.loop && widget.config.repeat && widget.config.count != 1;
+
   bool get _canRunAnotherRound {
-    if (!widget.config.loop || !widget.config.repeat) return false;
+    if (!_shouldLoop) return false;
     final count = widget.config.count;
     return count == 0 || _completedRounds < count;
+  }
+
+  double _measureCycleExtent(ScrollPosition position) {
+    final childBox =
+        _childKey.currentContext?.findRenderObject() as RenderBox?;
+    if (childBox != null && childBox.hasSize) {
+      return childBox.size.width + widget.config.gap;
+    }
+    final totalWidth = position.maxScrollExtent + position.viewportDimension;
+    return (totalWidth + widget.config.gap) / 2;
   }
 
   Future<void> _runRound(int session) async {
@@ -187,9 +220,18 @@ class _MarqflowState extends State<Marqflow> {
     }
 
     final position = _scrollController.position;
-    final target = widget.config.direction == MarqflowDirection.left
-        ? position.maxScrollExtent
-        : 0.0;
+    final double target;
+    if (_shouldLoop) {
+      final cycleExtent = _measureCycleExtent(position);
+      target = widget.config.direction == MarqflowDirection.left
+          ? cycleExtent.clamp(0.0, position.maxScrollExtent)
+          : (position.maxScrollExtent - cycleExtent)
+              .clamp(0.0, position.maxScrollExtent);
+    } else {
+      target = widget.config.direction == MarqflowDirection.left
+          ? position.maxScrollExtent
+          : 0.0;
+    }
     final distance = (target - position.pixels).abs();
 
     if (distance > 0.5) {
@@ -225,8 +267,7 @@ class _MarqflowState extends State<Marqflow> {
     // remains at the edge instead of jumping back to the starting position.
     if (!_canRunAnotherRound) return;
 
-    _pauseTimer?.cancel();
-    _pauseTimer = Timer(widget.config.pauseAfterRound, () {
+    void resetAndContinue() {
       if (!mounted ||
           session != _session ||
           !_scrollController.hasClients ||
@@ -240,7 +281,14 @@ class _MarqflowState extends State<Marqflow> {
           : _scrollController.position.maxScrollExtent;
       _scrollController.jumpTo(resetOffset);
       _runRound(session);
-    });
+    }
+
+    _pauseTimer?.cancel();
+    if (widget.config.pauseAfterRound == Duration.zero) {
+      resetAndContinue();
+      return;
+    }
+    _pauseTimer = Timer(widget.config.pauseAfterRound, resetAndContinue);
   }
 
   void _invalidateSession() {
@@ -336,6 +384,30 @@ class _MarqflowState extends State<Marqflow> {
                 ? maxWidth.clamp(0.0, availableWidth).toDouble()
                 : maxWidth;
 
+        final singleChild = Align(
+          key: _childKey,
+          alignment: widget.alignment,
+          widthFactor: 1,
+          child: widget.child,
+        );
+
+        final scrollContent = (_hasOverflow && _shouldLoop)
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  singleChild,
+                  SizedBox(width: widget.config.gap),
+                  ExcludeSemantics(
+                    child: Align(
+                      alignment: widget.alignment,
+                      widthFactor: 1,
+                      child: widget.child,
+                    ),
+                  ),
+                ],
+              )
+            : singleChild;
+
         final child = SizedBox(
           width: width.isFinite ? width : null,
           child: ClipRect(
@@ -343,11 +415,7 @@ class _MarqflowState extends State<Marqflow> {
               controller: _scrollController,
               scrollDirection: Axis.horizontal,
               physics: const NeverScrollableScrollPhysics(),
-              child: Align(
-                alignment: widget.alignment,
-                widthFactor: 1,
-                child: widget.child,
-              ),
+              child: scrollContent,
             ),
           ),
         );

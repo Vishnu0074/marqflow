@@ -79,7 +79,9 @@ class MarqflowConfig {
   /// actual child. Omit it to use the available parent width.
   final int? textWidthInCharacters;
 
-  /// Reserved spacing for future repeated-content rendering.
+  /// Spacing between repeated copies of the child during continuous looping.
+  ///
+  /// Defaults to 32 logical pixels.
   final double gap;
 
   @override

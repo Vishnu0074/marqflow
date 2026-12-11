@@ -111,13 +111,13 @@ Marqflow(
 | direction | left | Scrolling direction |
 | startDelay | 700 ms | Delay before the first pass |
 | pauseAfterRound | 900 ms | Pause between passes |
-| loop | true | Whether to restart after a pass |
+| loop | true | Whether to loop continuously after a pass |
 | count | 0 | Total number of passes; 0 means infinite |
 | repeat | true | Legacy compatibility switch; false prevents another pass |
 | autoStart | true | Start automatically after layout |
 | curve | Curves.linear | Animation curve |
 | textWidthInCharacters | null | Optional approximate viewport width |
-| gap | 32 | Reserved spacing for repeated content |
+| gap | 32 | Spacing between repeated copies during continuous looping |
 
 ## Localization and Language Filtering
 
