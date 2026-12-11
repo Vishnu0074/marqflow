@@ -24,7 +24,7 @@ Marqflow detects overflow from the rendered layout and scrolls only when needed.
 
 ```yaml
 dependencies:
-  marqflow: ^0.1.3
+  marqflow: ^0.1.5
 ```
 
 Then run `flutter pub get`.

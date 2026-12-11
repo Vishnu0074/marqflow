@@ -1,3 +1,9 @@
+# 0.1.5
+
+* Implement seamless continuous marquee looping with repeated content separated by `MarqflowConfig.gap`.
+* Fix post-frame layout scheduling so overlapping callbacks do not cancel pending marquee starts.
+* Update `README.md` and `MarqflowConfig.gap` documentation.
+
 # 0.1.4
 
 * Add finite and infinite marquee pass counts through `MarqflowConfig.count`.
