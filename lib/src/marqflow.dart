@@ -406,7 +406,15 @@ class _MarqflowState extends State<Marqflow> {
                   ),
                 ],
               )
-            : singleChild;
+            : width.isFinite
+                ? ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: width),
+                    child: Align(
+                      alignment: widget.alignment,
+                      child: singleChild,
+                    ),
+                  )
+                : singleChild;
 
         final child = SizedBox(
           width: width.isFinite ? width : null,

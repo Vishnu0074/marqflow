@@ -24,7 +24,7 @@ Marqflow detects overflow from the rendered layout and scrolls only when needed.
 
 ```yaml
 dependencies:
-  marqflow: ^0.1.5
+  marqflow: ^0.1.6
 ```
 
 Then run `flutter pub get`.
@@ -47,7 +47,7 @@ SizedBox(
 )
 ```
 
-Marqflow automatically detects whether the child exceeds its viewport. Short content remains stationary; overflowing content scrolls. Give the widget a bounded width using `SizedBox`, `Expanded`, or another suitable constraint.
+Marqflow automatically detects whether the child exceeds its viewport. Short content remains stationary (aligned using `alignment`, which defaults to `Alignment.center`); overflowing content scrolls. Give the widget a bounded width using `SizedBox`, `Expanded`, or another suitable constraint.
 
 ## Looping and Count
 

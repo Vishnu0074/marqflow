@@ -1,3 +1,7 @@
+# 0.1.6
+
+* Fix alignment of non-overflowing content inside finite-width viewports by constraining the scroll child's minimum width to the viewport width.
+
 # 0.1.5
 
 * Implement seamless continuous marquee looping with repeated content separated by `MarqflowConfig.gap`.

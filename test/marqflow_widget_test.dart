@@ -20,6 +20,30 @@ void main() {
     expect(find.text('Marqflow test'), findsOneWidget);
   });
 
+  testWidgets('aligns non-overflowing child within finite viewport',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 200,
+            child: Marqflow(
+              alignment: Alignment.center,
+              child: SizedBox(width: 40, height: 20),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+
+    final rect = tester.getRect(find.byWidgetPredicate(
+      (w) => w is SizedBox && w.width == 40 && w.height == 20,
+    ));
+    expect(rect.center.dx, closeTo(100, 0.5));
+  });
+
   testWidgets('does not require text as its child', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
